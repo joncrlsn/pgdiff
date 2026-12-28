@@ -27,7 +27,7 @@ func initFunctionSqlTemplate() *template.Template {
     SELECT n.nspname                 AS schema_name
         , {{if eq $.DbSchema "*" }}n.nspname || '.' || {{end}}p.proname AS compare_name
         , p.proname                  AS function_name
-        , p.oid::regprocedure        AS fancy
+        , pg_get_function_identity_arguments(p.oid) AS identity_arguments
         , t.typname                  AS return_type
         , pg_get_functiondef(p.oid)  AS definition
     FROM pg_proc AS p
@@ -127,9 +127,7 @@ func (c FunctionSchema) Add() {
 // Drop returns SQL to drop the function
 func (c FunctionSchema) Drop() {
 	fmt.Println("-- Note that CASCADE in the statement below will also drop any triggers depending on this function.")
-	fmt.Println("-- Also, if there are two functions with this name, you will want to add arguments to identify the correct one to drop.")
-	fmt.Println("-- (See http://www.postgresql.org/docs/9.4/interactive/sql-dropfunction.html) ")
-	fmt.Printf("DROP FUNCTION %s.%s CASCADE;\n", c.get("schema_name"), c.get("function_name"))
+	fmt.Printf("DROP FUNCTION %s.%s(%s) CASCADE;\n", c.get("schema_name"), c.get("function_name"), c.get("identity_arguments"))
 }
 
 // Change handles the case where the function names match, but the definition does not
